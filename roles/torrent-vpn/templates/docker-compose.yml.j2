@@ -43,4 +43,4 @@ services:
     volumes:
       - {{ torrent_vpn.qbittorrent_config_path }}:/config
       - {{ torrent_vpn.download_path }}:/downloads
-      - {{ torrent_vpn.incomplete_path }}:/incomplete
+      - {{ torrent_vpn.config_path }}/link-incomplete.sh:/custom-cont-init.d/link-incomplete.sh:ro

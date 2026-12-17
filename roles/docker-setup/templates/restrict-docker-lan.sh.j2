@@ -1,0 +1,24 @@
+#!/bin/sh
+set -eu
+
+# Forwarded packets have already been through DNAT. Match the published port.
+for firewall in iptables ip6tables; do
+    if ! "$firewall" -w -S DOCKER-USER >/dev/null 2>&1; then
+        continue
+    fi
+
+    {
+        printf '%s\n' '*filter' ':PI-DOCKER-LAN - [0:0]' '-F PI-DOCKER-LAN'
+        if [ "$firewall" = iptables ]; then
+            printf '%s\n' '-A PI-DOCKER-LAN -s {{ network.local_subnet }} -j RETURN'
+        fi
+{% for port in [torrent_vpn.qbittorrent_webui_port, immich.port, frigate.port, snuglog.port, tinymediamanager.port] %}
+        printf '%s\n' '-A PI-DOCKER-LAN -p tcp -m conntrack --ctstate DNAT --ctdir ORIGINAL --ctorigdstport {{ port }} -j DROP'
+{% endfor %}
+        printf '%s\n' COMMIT
+    } | "${firewall}-restore" -w --noflush
+
+    if ! "$firewall" -w -C DOCKER-USER -j PI-DOCKER-LAN >/dev/null 2>&1; then
+        "$firewall" -w -I DOCKER-USER -j PI-DOCKER-LAN
+    fi
+done

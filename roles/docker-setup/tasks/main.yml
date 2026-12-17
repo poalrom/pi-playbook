@@ -81,6 +81,25 @@
     group: "{{ users.admin_user }}"
     mode: "0755"
 
+- name: Install the Docker LAN firewall rules and systemd unit
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  loop:
+    - { src: restrict-docker-lan.sh.j2, dest: /usr/local/sbin/restrict-docker-lan, mode: '0755' }
+    - { src: docker-lan-firewall.service.j2, dest: /etc/systemd/system/docker-lan-firewall.service, mode: '0644' }
+  register: docker_lan_firewall_files
+
+- name: Apply the Docker LAN firewall rules
+  ansible.builtin.systemd_service:
+    name: docker-lan-firewall.service
+    daemon_reload: true
+    enabled: true
+    state: "{{ 'restarted' if docker_lan_firewall_files.changed else 'started' }}"
+
 - name: Verify Docker installation
   ansible.builtin.command: docker compose version
   register: docker_compose_version

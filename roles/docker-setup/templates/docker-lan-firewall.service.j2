@@ -1,0 +1,12 @@
+[Unit]
+Description=Restrict Docker-published management ports to the LAN
+After=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/restrict-docker-lan
+RemainAfterExit=yes
+
+[Install]
+WantedBy=docker.service

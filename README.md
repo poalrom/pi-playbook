@@ -527,8 +527,16 @@ wg show myvpn
 # - If VPN disconnects, torrent traffic is blocked
 
 # Download location: /media/pi/home/samba/shared/downloads
-# Incomplete downloads: /media/pi/home/torrents/incomplete
+# Incomplete downloads: /media/pi/home/samba/shared/downloads/.incomplete
 ```
+
+qBittorrent's `/incomplete` path resolves to `/downloads/.incomplete` inside
+the container. Both paths use the `/downloads` mount, which lets qBittorrent
+rename files when the download finishes. When upgrading an existing stack,
+let active downloads and moves finish before redeploying. To carry unfinished
+downloads across, stop qBittorrent and move the contents of the old
+`/media/pi/home/torrents/incomplete` directory into the new `.incomplete`
+directory, preserving their relative paths.
 
 **VPN Configuration**:
 - WireGuard config is located at `/etc/wireguard/myvpn.conf`
@@ -881,7 +889,7 @@ preloaded image from satisfying a changed application/runtime pin.
 
 The Immich database and cache base images stay pinned by digest in
 `roles/security-runtime/defaults/main.yml`; their PostgreSQL major and vector
-extensions do not change during the TLS rebuild. Snuglog's PostgreSQL 16
+extensions are preserved when applying PostgreSQL minor updates. Snuglog's PostgreSQL 16
 derivative is selected by `docker-compose.security.yml`, rendered alongside
 the app checkout and included by the role and app-update script.
 

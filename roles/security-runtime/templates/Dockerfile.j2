@@ -24,7 +24,7 @@ ARG SECURITY_RUNTIME_RECIPE
 RUN if command -v apt-get >/dev/null 2>&1; then \
       apt-get update \
       && libs="$(dpkg-query -W -f='${db:Status-Abbrev} ${Package}\n' libssl3 libssl3t64 2>/dev/null | awk '$1 == "ii" { print $2 }')" \
-      && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates openssl $libs \
+      && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates openssl $libs{{ (' ' ~ (item.value.additional_apt_packages | join(' '))) if item.value.additional_apt_packages is defined else '' }} \
       && rm -rf /var/lib/apt/lists/*; \
     else \
       apk add --no-cache --upgrade ca-certificates openssl libssl3 libcrypto3; \

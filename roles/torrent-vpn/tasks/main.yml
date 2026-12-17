@@ -12,7 +12,7 @@
     mode: '0755'
   loop:
     - "{{ torrent_vpn.download_path }}"
-    - "{{ torrent_vpn.incomplete_path }}"
+    - "{{ torrent_vpn.download_path }}/.incomplete"
 
 - name: Install required packages
   ansible.builtin.apt:
@@ -36,6 +36,14 @@
     state: directory
     owner: "{{ users.admin_user }}"
     group: "{{ users.admin_user }}"
+    mode: '0755'
+
+- name: Install qBittorrent incomplete directory link script
+  ansible.builtin.template:
+    src: link-incomplete.sh.j2
+    dest: "{{ torrent_vpn.config_path }}/link-incomplete.sh"
+    owner: root
+    group: root
     mode: '0755'
 
 - name: Look for the WireGuard config on the controller
@@ -117,6 +125,7 @@
     - { section: "BitTorrent", option: "Session\\AnonymousModeEnabled", value: "true" }
     - { section: "BitTorrent", option: "Session\\GlobalMaxRatio", value: "1e-06" }
     - { section: "BitTorrent", option: "Session\\DefaultSavePath", value: "/downloads" }
+    # The startup script resolves this path within the /downloads mount.
     - { section: "BitTorrent", option: "Session\\TempPath", value: "/incomplete" }
     - { section: "BitTorrent", option: "Session\\TempPathEnabled", value: "true" }
     - { section: "Preferences", option: "WebUI\\Port", value: "{{ torrent_vpn.qbittorrent_webui_port }}" }

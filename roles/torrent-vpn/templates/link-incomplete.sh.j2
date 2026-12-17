@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+
+# Preserve the path saved in existing torrents while keeping both directories
+# on the same mount so libtorrent can rename files when downloads finish.
+if [ -L /incomplete ] && [ "$(readlink /incomplete)" = /downloads/.incomplete ]; then
+    exit 0
+fi
+
+ln -sT /downloads/.incomplete /incomplete
