@@ -320,7 +320,7 @@ sudo smbpasswd -a home-pi
 ```
 
 **Version management**: see [Image version management](#-image-version-management).
-- The server image is pinned in `group_vars/all.yml` (`vaultwarden.version`), currently `1.37.2`.
+- The server image is pinned in `group_vars/all.yml` (`vaultwarden.version`), currently `1.37.5`.
 - To upgrade: bump `vaultwarden.version` to the desired tag from
   [vaultwarden releases](https://github.com/dani-garcia/vaultwarden/releases),
   then run `ansible-playbook -i inventory.yml site.yml --tags vaultwarden`.
@@ -362,7 +362,7 @@ sudo smbpasswd -a home-pi
 # The container uses host networking for local discovery integrations.
 # D-Bus is mounted read-only for Bluetooth support.
 # configuration.yaml is rendered from the Ansible template.
-# HACS is downloaded automatically into /config/custom_components/hacs.
+# Custom integrations are managed through Home Assistant's built-in Marketplace (2026.11+).
 # The Yandex Smart Home YAML configuration exposes switch.pc and vacuum.s7.
 
 # To validate configuration before restart:
@@ -462,17 +462,11 @@ The Matter Server port is managed by `home_assistant.matter.port` and is not
 opened through UFW or the reverse proxy. Home Assistant OS with the official
 Matter Server app is the supported Home Assistant Matter installation; this
 standalone Docker deployment is self-managed and follows the upstream
-[Matter Server Docker guidance](https://github.com/matter-js/python-matter-server/blob/main/docs/docker.md).
-
-**Complete HACS setup after deployment**:
-1. Open Home Assistant and hard-refresh the browser page.
-2. Go to **Settings → Devices & services → Add integration**.
-3. Search for **HACS** and select it.
-4. Accept the HACS acknowledgements and authenticate with GitHub when prompted.
+[Matter Server Docker guidance](https://github.com/matter-js/matterjs-server/blob/main/docs/docker.md).
 
 **Notes**:
 - Home Assistant Container does not include the Supervisor or add-ons.
-- HACS is installed as a custom integration and still requires the one-time UI setup above.
+- Home Assistant 2026.11+ replaces HACS with the built-in Marketplace integration.
 - The Roborock S7 YAML mapping is managed through
   `home_assistant.yandex_smart_home` in `group_vars/all.yml`.
 - PC control uses HASS.Agent Satellite MQTT availability as its state source.
@@ -485,11 +479,10 @@ standalone Docker deployment is self-managed and follows the upstream
 - `switch.pc` reports on while HASS.Agent Satellite is online or during its
   15-second startup window. Satellite, network, and MQTT failures are therefore
   indistinguishable from a powered-off PC.
-- Yandex Smart Home is not installed by this playbook. Install it manually,
-  rerun the Home Assistant role so it detects the component and renders the
-  YAML configuration, then add the integration in
+- Yandex Smart Home is not installed by this playbook. Install it through
+  Marketplace/UI, rerun the Home Assistant role so it detects the component and
+  renders the YAML configuration, then add the integration in
   **Settings → Devices & services** and select the YAML entity filter.
-- A GitHub account is required to complete HACS authentication.
 - The default timezone is `system.timezone` from `group_vars/all.yml`.
 - Nginx Proxy Manager creates `has.<ddns_domain>` and forwards it to `127.0.0.1:8123` with WebSocket support.
 
@@ -874,7 +867,7 @@ preloaded image from satisfying a changed application/runtime pin.
 | `home_assistant.version` | `ghcr.io/home-assistant/home-assistant` |
 | `home_assistant.mqtt.image` | `eclipse-mosquitto` |
 | `home_assistant.thread.image` | `openthread/border-router` |
-| `home_assistant.matter.image` | `ghcr.io/matter-js/python-matter-server` |
+| `home_assistant.matter.image` | `ghcr.io/matter-js/matterjs-server` |
 | `frigate.version` | `ghcr.io/blakeblackshear/frigate` |
 | `vaultwarden.version` | `vaultwarden/server` |
 | `uptime_kuma.version` | `louislam/uptime-kuma` |
@@ -898,13 +891,13 @@ managed local compose file and retain the Node/CA pin when refreshing app code.
 
 ### TLS runtime maintenance
 
-The 2026-10-22 revision uses Node 22.23.4 / 24.22.1, Go 1.27.3, and certifi
-2026.10.19, and distrusts emSign C1, C3 and G3 in system, Python and bundled
-Java stores. Other emSign roots are not removed. Sharepaste and Snuglog derive
-a managed `Dockerfile.security` from their current app Dockerfiles; the update
-buttons refresh app stages while retaining each pinned Node/CA stage.
-The certifi release still includes C1/C3, so the recipe filters the three
-specific SHA256 fingerprints after installing the verified wheel.
+The 2026-12-17 revision uses Node 22.24.0 / 24.24.0 / 26.15.0, Go 1.27.5, and
+certifi 2026.11.20, and ensures emSign C1, C3 and G3 stay distrusted in system,
+Python and bundled Java stores. Other emSign roots are not removed. Sharepaste
+and Snuglog derive a managed `Dockerfile.security` from their current app
+Dockerfiles; the update buttons refresh app stages while retaining each pinned
+Node/CA stage. The recipe also keeps the fingerprint filter after installing
+the verified certifi wheel so distrusted roots cannot return.
 
 ```bash
 # Host TLS packages and rebuilt rclone only; do not rewrite cloud credentials.
@@ -922,25 +915,25 @@ ansible-playbook -i inventory.yml security-update.yml \
 Prefer building those rendered recipes on a separate ARM64-capable BuildKit
 host with `--platform linux/arm64`. Pass the Dockerfile's SHA256 as
 `--build-arg SECURITY_RUNTIME_RECIPE=<sha256>`, tag the result
-`pi-security/<recipe-directory>:20261022`, and stream it through
+`pi-security/<recipe-directory>:20261217`, and stream it through
 `docker image save ... | ssh ... docker image load` before the build step.
 The role accepts only images with a matching recipe label. Gluetun and
 Sharepaste use their service-specific Dockerfiles instead.
 
-The `rclone-install` tag installs stable rclone 1.75.2 rebuilt with Go 1.27.3,
+The `rclone-install` tag installs stable rclone 1.76.1 rebuilt with Go 1.27.5,
 retains the previous binary, and does not touch `rclone.conf`. It accepts a
 prebuilt binary in the versioned root-owned cache after checking its release,
 Go toolchain, architecture and static linking.
 
-Limits: Debian Bookworm's vendor OpenSSL 3.0.22 remains affected by
+Limits: Debian Bookworm's vendor OpenSSL `3.0.22-1~deb12u2` (DLA-4859-1) fixed
 [CVE-2026-35189](https://security-tracker.debian.org/tracker/CVE-2026-35189);
-do not replace it with cross-release libraries. Nginx Proxy Manager disables
-automatic stateless TLS session tickets as a mitigation, not a claim that its
-bundled OpenResty/OpenSSL is patched. OpenSSL can still issue stateful TLS 1.3
-tickets with `ssl_session_tickets off`; this is
-[documented behavior](https://docs.openssl.org/3.5/man3/SSL_CTX_set_options/#notes),
-not evidence that stateless-ticket encryption remains enabled. A host CA
-refresh alone never updates container, Node, certifi, or bundled-Java trust.
+keep vendor package ownership and do not replace it with cross-release
+libraries. Nginx Proxy Manager keeps `ssl_session_tickets off` configured in
+its custom HTTP include; OpenSSL can still issue stateful TLS 1.3 tickets with
+`ssl_session_tickets off`, which is
+[documented behavior](https://docs.openssl.org/3.5/man3/SSL_CTX_set_options/#notes).
+A host CA refresh alone never updates container, Node, certifi, or bundled-Java
+trust.
 
 The production Pi also has a local Snuglog deployment outside the managed
 GHCR path. Its runtime rebuild must preserve that checkout and local Compose
@@ -979,14 +972,18 @@ Uptime Kuma, Nginx Proxy Manager, Frigate 0.18+ and tinyMediaManager all
 migrate their store forward and never migrate it back, so for those the data
 copy is the only rollback.
 
-### Do not upgrade without preparation
+### Upgrade caveats
 
-- **Frigate 0.18+** rewrites `config.yml` in place, and the file is rendered
-  from `roles/frigate/templates/config.yml.j2`. Port the template to the 0.18
-  schema first, or the next playbook run reverts the migrated file.
-- **Matter server**: `python-matter-server` 8.1.2 is the final release of that
-  project. The successor is `ghcr.io/matter-js/matterjs-server`, which is still
-  a Beta, is not re-certified by the CSA, and migrates its storage one way.
+- **Frigate 0.18+** writes `version: 0.18-0` in `config.yml`, and the file is
+  rendered from `roles/frigate/templates/config.yml.j2` (which now tracks the
+  `0.18-0` schema). Port the template before jumping to future minor releases
+  (such as 0.19+) so Ansible does not revert migrated configuration.
+- **Matter server**: `ghcr.io/matter-js/matterjs-server` (CSA-certified)
+  replaces the archived `python-matter-server`. It runs unprivileged as
+  `1000:1000` and migrates legacy Python storage one way on first start; always
+  back up `/opt/stacks/home-assistant/matter` before upgrading.
+- **Glances 5.x**: moved its REST API from `/api/4/` to `/api/5/`. Update any
+  external API consumers accordingly.
 
 ## 🔒 Security Features
 

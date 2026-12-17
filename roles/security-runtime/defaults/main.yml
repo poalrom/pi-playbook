@@ -1,10 +1,12 @@
 ---
 # App code stays on its configured release; rebuild only OS trust/TLS packages
 # and the independently embedded Node/Go verifiers.
-security_runtime_revision: "20261022"
+security_runtime_revision: "20261217"
 security_runtime_directory: "{{ docker.stacks_directory }}/security-runtime"
-security_runtime_node_image: "node:22.23.4-bookworm-slim@sha256:de170b39439eb0e5a3444ad7d60b015614a381e10fecae2e30ec9e735122f38d"
-security_runtime_go_image: "golang:1.27.3-bookworm@sha256:972b4110ba0f47539a975c31e52c64765e1ff19f2d74469ae4a595c6676e80a5"
+security_runtime_node_image: "node:22.24.0-bookworm-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070"
+security_runtime_node24_trixie_image: "node:24.24.0-trixie-slim@sha256:dba4ec110a0d6a2f5c030319586a231e634325e344b80577e25f9cbf303aa6f7"
+security_runtime_node26_trixie_image: "node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818"
+security_runtime_go_image: "golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f"
 # Mozilla's distrusted emSign C1, C3 and G3 certificates, not other emSign roots.
 security_runtime_distrusted_root_fingerprints:
   - "12:56:09:AA:30:1D:A0:A2:49:B9:7A:82:39:CB:6A:34:21:6F:44:DC:AC:9F:39:54:B1:42:92:F2:E8:C8:60:8F"
@@ -13,6 +15,7 @@ security_runtime_distrusted_root_fingerprints:
 security_runtime_images:
   nginx-proxy-manager:
     base_image: "jc21/nginx-proxy-manager:{{ nginx_proxy_manager.version }}"
+    node_image: "{{ security_runtime_node26_trixie_image }}"
     node_path: /usr/bin/node
     certifi_python: /opt/certbot/bin/python3
   uptime-kuma:
@@ -21,15 +24,18 @@ security_runtime_images:
   homeassistant:
     base_image: "ghcr.io/home-assistant/home-assistant:{{ home_assistant.version }}"
     certifi_python: /usr/local/bin/python3
-    go2rtc_version: "1.9.14"
+    go2rtc_version: "1.10.0"
     go2rtc_path: /bin/go2rtc
   frigate:
     base_image: "ghcr.io/blakeblackshear/frigate:{{ frigate.version }}"
     certifi_python: /usr/bin/python3
-    go2rtc_version: "1.9.10"
+    go2rtc_version: "1.9.14"
     go2rtc_path: /usr/local/go2rtc/bin/go2rtc
   matter-server:
     base_image: "{{ home_assistant.matter.image }}"
+    runtime_user: "1000:1000"
+    node_image: "{{ security_runtime_node24_trixie_image }}"
+    node_path: /usr/local/bin/node
   otbr:
     base_image: "{{ home_assistant.thread.image }}"
   mosquitto:
@@ -51,9 +57,11 @@ security_runtime_images:
     # Keep the exact PostgreSQL major and vector extension versions.
     base_image: "ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23"
   immich-valkey:
-    base_image: "docker.io/valkey/valkey:8@sha256:81db6d39e1bba3b3ff32bd3a1b19a6d69690f94a3954ec131277b9a26b95b3aa"
+    base_image: "docker.io/valkey/valkey:9@sha256:418652cfb58ef879d4978c33553735d7147016032d5aefaa14c828e611eb9dfd"
   immich-server:
     base_image: "ghcr.io/immich-app/immich-server:{{ immich.version }}"
+    node_image: "{{ security_runtime_node24_trixie_image }}"
+    node_path: /usr/local/bin/node
   immich-machine-learning:
     base_image: "ghcr.io/immich-app/immich-machine-learning:{{ immich.version }}"
     certifi_python: /opt/venv/bin/python3

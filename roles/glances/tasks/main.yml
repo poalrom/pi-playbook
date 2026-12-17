@@ -34,7 +34,7 @@
 
 - name: Test Glances API
   ansible.builtin.uri:
-    url: "http://{{ network.pi_ip }}:{{ glances.port }}/api/4/status"
+    url: "http://{{ network.pi_ip }}:{{ glances.port }}/status"
     method: GET
   register: glances_api_test
 
@@ -43,10 +43,10 @@
     msg:
       - "Glances system monitoring is now running!"
       - "Web Interface: http://{{ network.pi_ip }}:{{ glances.port }}"
-      - "API Endpoint: http://{{ network.pi_ip }}:{{ glances.port }}/api/4/"
+      - "API Endpoint: http://{{ network.pi_ip }}:{{ glances.port }}/api/5/"
 
       - "Available API endpoints for Uptime Kuma integration:"
-      - "- CPU: http://{{ network.pi_ip }}:{{ glances.port }}/api/4/cpu"
-      - "- Memory: http://{{ network.pi_ip }}:{{ glances.port }}/api/4/mem"
-      - "- Disk: http://{{ network.pi_ip }}:{{ glances.port }}/api/4/fs"
-      - "- Network: http://{{ network.pi_ip }}:{{ glances.port }}/api/4/network"
+      - "- CPU: http://{{ network.pi_ip }}:{{ glances.port }}/api/5/cpu"
+      - "- Memory: http://{{ network.pi_ip }}:{{ glances.port }}/api/5/mem"
+      - "- Disk: http://{{ network.pi_ip }}:{{ glances.port }}/api/5/fs"
+      - "- Network: http://{{ network.pi_ip }}:{{ glances.port }}/api/5/network"

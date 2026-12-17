@@ -41,7 +41,7 @@ services:
     container_name: immich_redis
     image: pi-security/immich-valkey:{{ security_runtime_revision }}
     healthcheck:
-      test: redis-cli ping || exit 1
+      test: redis-cli ping | grep -q PONG || exit 1
     restart: always
 
   database:

@@ -56,11 +56,14 @@
     state: present
 
 - name: Wait for Nginx Proxy Manager to be ready
-  ansible.builtin.wait_for:
-    host: "{{ network.pi_ip }}"
-    port: "{{ nginx_proxy_manager.port }}"
-    delay: 10
-    timeout: 60
+  ansible.builtin.uri:
+    url: "http://{{ network.pi_ip }}:{{ nginx_proxy_manager.port }}/api/"
+    method: GET
+    status_code: 200
+  register: npm_api_ready
+  until: npm_api_ready.status == 200
+  retries: 20
+  delay: 3
 
 - name: Download Nginx Proxy Manager Bash API
   ansible.builtin.get_url:

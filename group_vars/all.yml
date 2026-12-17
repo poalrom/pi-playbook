@@ -118,7 +118,7 @@ immich:
   port: 2283
   domain: "photo.{{ ddns_domain }}"
   public_access: true
-  version: "v3.3.5"
+  version: "v3.4.3"
   config_path: "{{ docker.stacks_directory }}/immich"
   library_directory: "{{ storage.mount_point }}/immich/library"
   # Placed to the main storage to avoid permission conflicts
@@ -135,7 +135,7 @@ rclone:
 
 # Nginx Proxy Manager
 nginx_proxy_manager:
-  version: "2.15.1"
+  version: "2.17.1"
   port: 81
   http_port: 80
   https_port: 443
@@ -143,7 +143,7 @@ nginx_proxy_manager:
 
 # Uptime Kuma Monitoring
 uptime_kuma:
-  version: "2.5.4"
+  version: "2.5.13"
   port: 3001
   config_path: "{{ docker.stacks_directory }}/uptime-kuma"
   data_path: "{{ docker.stacks_directory }}/uptime-kuma/data"
@@ -156,13 +156,13 @@ samba:
 
 # Glances System Monitoring
 glances:
-  version: "4.5.6-full"
+  version: "5.0.0.1-full"
   port: 61208
   config_path: "{{ docker.stacks_directory }}/glances"
 
 # Home Assistant Home Automation
 home_assistant:
-  version: "2026.9.2"
+  version: "2026.12.2"
   port: 8123
   domain: "has.{{ ddns_domain }}"
   config_path: "{{ docker.stacks_directory }}/home-assistant"
@@ -170,12 +170,12 @@ home_assistant:
   ga_service_account_id: "{{ google_home_assistant_service_account_id }}"
   timezone: "{{ system.timezone }}"
   mqtt:
-    image: "eclipse-mosquitto:2.1.2-alpine"
+    image: "eclipse-mosquitto:2.1.4-alpine"
     port: 1883
     config_path: "{{ docker.stacks_directory }}/home-assistant/mosquitto/config"
     data_path: "{{ docker.stacks_directory }}/home-assistant/mosquitto/data"
   thread:
-    image: "openthread/border-router:v2026.09.0"
+    image: "openthread/border-router:v2026.12.0"
     device: "/dev/serial/by-id/usb-Nabu_Casa_ZBT-2_E072A1D74B14-if00"
     data_path: "{{ home_assistant.config_path }}/otbr"
     backbone_interface: "eth0"
@@ -192,7 +192,7 @@ home_assistant:
       listen_address: "127.0.0.1"
       port: 18080
   matter:
-    image: "ghcr.io/matter-js/python-matter-server:8.1.2"
+    image: "ghcr.io/matter-js/matterjs-server:1.6.1"
     data_path: "{{ home_assistant.config_path }}/matter"
     port: 5581
   yandex_smart_home:
@@ -212,7 +212,7 @@ home_assistant:
 
 # Frigate NVR
 frigate:
-  version: "0.17.2"
+  version: "0.18.4"
   port: 8971
   config_path: "{{ docker.stacks_directory }}/frigate"
   media_path: "{{ storage.mount_point }}/frigate"
@@ -221,14 +221,14 @@ frigate:
 
 # Obsidian LiveSync
 obsidian_livesync:
-  version: "3.5.2.1"
+  version: "3.5.4"
   port: 5984
   domain: "vault.{{ ddns_domain }}"
   config_path: "{{ docker.stacks_directory }}/obsidian-livesync"
 
 # Vaultwarden Password Manager
 vaultwarden:
-  version: "1.37.2"
+  version: "1.37.5"
   port: 11011
   domain: "vwdn.{{ ddns_domain }}"
   config_path: "{{ docker.stacks_directory }}/vaultwarden"
@@ -247,7 +247,7 @@ sharepaste:
   config_path: "{{ docker.stacks_directory }}/sharepaste"
   data_path: "{{ docker.stacks_directory }}/sharepaste/data"
   source_path: "{{ docker.stacks_directory }}/sharepaste/source"
-  node_image: "node:24.22.1-bookworm-slim@sha256:55fb5f5a527ea2c5c4a95f963e48ef90aa38c7b346054fdc8ee9957a2b55d205"
+  node_image: "node:24.24.0-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8"
   repo_url: "git@github.com:poalrom/sharepaste.git"
   repo_branch: "main"
   deploy_key_path: "/home/{{ users.admin_user }}/.ssh/sharepaste_deploy"
@@ -271,7 +271,7 @@ snuglog:
   compose_file: "docker-compose.local.yml"
   security_compose_file: "docker-compose.security.yml"
   image: "snuglog-production:local"
-  node_image: "node:24.22.1-bookworm-slim@sha256:55fb5f5a527ea2c5c4a95f963e48ef90aa38c7b346054fdc8ee9957a2b55d205"
+  node_image: "node:24.24.0-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8"
   # Compose service name of the production app container. The migrations run
   # in a throwaway container of this service.
   app_service: "app-production"
@@ -389,7 +389,7 @@ app_update:
 
 # Torrent VPN Configuration
 torrent_vpn:
-  qbittorrent_version: "5.2.3_v2.0.14-ls475"
+  qbittorrent_version: "5.3.1_v2.1.3-ls494"
   config_path: "{{ docker.stacks_directory }}/qbittorrent"
   qbittorrent_config_path: "{{ docker.stacks_directory }}/qbittorrent/config"
   download_path: "{{ shared_directory }}/downloads"
@@ -402,7 +402,7 @@ torrent_vpn:
 
 # TinyMediaManager
 tinymediamanager:
-  version: "5.3.2"
+  version: "5.3.6"
   port: 4261
   config_path: "{{ docker.stacks_directory }}/tinymediamanager"
   data_path: "{{ docker.stacks_directory }}/tinymediamanager/data"

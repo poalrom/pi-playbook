@@ -1,6 +1,6 @@
 ---
-# Bookworm's vendor OpenSSL currently remains affected by CVE-2026-35189.
 # Keep vendor ABI/package ownership; do not substitute a cross-release library.
+# Debian Bookworm openssl 3.0.22-1~deb12u2 fixed CVE-2026-35189 (DLA-4859-1).
 - name: Update vendor TLS libraries and system CA certificates
   ansible.builtin.apt:
     name:

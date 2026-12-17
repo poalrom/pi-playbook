@@ -43,9 +43,17 @@
   ansible.builtin.file:
     path: "{{ home_assistant.matter.data_path }}"
     state: directory
-    owner: root
-    group: root
+    owner: "1000"
+    group: "1000"
     mode: "0755"
+
+- name: Ensure Matter Server data ownership for unprivileged container
+  ansible.builtin.file:
+    path: "{{ home_assistant.matter.data_path }}"
+    state: directory
+    owner: "1000"
+    group: "1000"
+    recurse: true
 
 - name: Check OpenThread RCP device
   ansible.builtin.stat:
@@ -481,38 +489,24 @@
     - home_assistant_mqtt_state_apply_required
     - not ansible_check_mode
 
-- name: Install HACS
-  ansible.builtin.command:
-    argv:
-      - docker
-      - exec
-      - homeassistant
-      - bash
-      - -c
-      - wget -O - https://get.hacs.xyz | bash -
-    creates: "{{ home_assistant.data_path }}/custom_components/hacs/manifest.json"
-  register: home_assistant_hacs_installation
-
 - name: Validate Home Assistant configuration after managed changes
   ansible.builtin.command:
     cmd: docker exec homeassistant python -m homeassistant --script check_config --config /config
   changed_when: false
   when: >-
     home_assistant_configuration.changed or
-    home_assistant_service_account_configuration.changed or
-    home_assistant_hacs_installation.changed
+    home_assistant_service_account_configuration.changed
 
-- name: Restart Home Assistant after configuration or HACS change
+- name: Restart Home Assistant after configuration change
   community.docker.docker_compose_v2:
     project_src: "{{ home_assistant.config_path }}"
     state: present
     recreate: always
   when: >-
     home_assistant_configuration.changed or
-    home_assistant_service_account_configuration.changed or
-    home_assistant_hacs_installation.changed
+    home_assistant_service_account_configuration.changed
 
-- name: Wait for Home Assistant after configuration or HACS change
+- name: Wait for Home Assistant after configuration change
   ansible.builtin.wait_for:
     host: "{{ network.pi_ip }}"
     port: "{{ home_assistant.port }}"
@@ -520,8 +514,7 @@
     timeout: 180
   when: >-
     home_assistant_configuration.changed or
-    home_assistant_service_account_configuration.changed or
-    home_assistant_hacs_installation.changed
+    home_assistant_service_account_configuration.changed
 
 - name: Display Home Assistant access information
   ansible.builtin.debug:
@@ -544,9 +537,8 @@
       - >-
         Add the Matter integration as a custom-container connection with that URL.
       - "Create your administrator account on first visit."
-      - "Complete HACS setup in Settings > Devices & services > Add integration > HACS."
       - >-
         Yandex Smart Home is
         {{ 'installed; select the YAML entity filter.'
         if home_assistant_yandex_smart_home_component.stat.exists
-        else 'not installed; install it manually through HACS/UI.' }}
+        else 'not installed; install it through Home Assistant Marketplace/UI.' }}

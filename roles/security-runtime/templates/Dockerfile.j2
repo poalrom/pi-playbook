@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 {% if item.value.node_path is defined %}
-FROM {{ security_runtime_node_image }} AS patched_node
+FROM {{ item.value.node_image | default(security_runtime_node_image) }} AS patched_node
 {% endif %}
 {% if item.value.go2rtc_version is defined %}
 FROM --platform=$BUILDPLATFORM {{ security_runtime_go_image }} AS patched_go2rtc
@@ -12,15 +12,19 @@ RUN go mod download github.com/AlexxIT/go2rtc@v{{ item.value.go2rtc_version }} \
 {% endif %}
 {% if item.value.certifi_python is defined %}
 FROM scratch AS python_wheels
-ADD --checksum=sha256:382ff9f685ee3bc25864f820aa50505825f10f5458ffff07e30a6d96e5715cab https://files.pythonhosted.org/packages/5d/95/6b5cb3461ea5673ba0995989746db58eb18b91b54dbf331e72f569540946/pip-26.1.2-py3-none-any.whl /wheels/pip-26.1.2-py3-none-any.whl
-ADD --checksum=sha256:42d35340cc5b9ba78e818ddbff0c5b1c2b779de448a340fd1b989f5fa8670e1b https://files.pythonhosted.org/packages/c4/51/29046e48f693c54e5b7412216d447a1d8362c9653148d98c02cdf65fa733/certifi-2026.10.19-py3-none-any.whl /wheels/certifi-2026.10.19-py3-none-any.whl
+ADD --checksum=sha256:5a08f47025d7d2502ca1434017098ba9ad26ab253cbfde8065aa4accc0d22afb https://files.pythonhosted.org/packages/81/58/267b69da183283de67d6f1567dca30b7725f556a5a96451a096e426097e4/pip-26.3.1-py3-none-any.whl /wheels/pip-26.3.1-py3-none-any.whl
+ADD --checksum=sha256:7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f https://files.pythonhosted.org/packages/6d/39/5eec3296860b94ac20bb8ed807725b88f6adfab3f343df592afd975f5f86/certifi-2026.11.20-py3-none-any.whl /wheels/certifi-2026.11.20-py3-none-any.whl
 {% endif %}
 FROM {{ item.value.base_image }}
+{% if item.value.runtime_user is defined %}
+USER root
+{% endif %}
 ARG SECURITY_RUNTIME_RECIPE
 # Do not mix distro releases or replace vendor-managed system libraries.
 RUN if command -v apt-get >/dev/null 2>&1; then \
       apt-get update \
-      && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates openssl \
+      && libs="$(dpkg-query -W -f='${db:Status-Abbrev} ${Package}\n' libssl3 libssl3t64 2>/dev/null | awk '$1 == "ii" { print $2 }')" \
+      && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates openssl $libs \
       && rm -rf /var/lib/apt/lists/*; \
     else \
       apk add --no-cache --upgrade ca-certificates openssl libssl3 libcrypto3; \
@@ -40,10 +44,10 @@ COPY --from=patched_go2rtc /out/go2rtc {{ item.value.go2rtc_path }}
 # Install only the checksum-verified local wheel; no index or dependencies.
 # Keep pip out of the runtime image, including interpreters without pip.
 RUN --mount=type=bind,from=python_wheels,source=/wheels,target=/wheels \
-    PYTHONPATH=/wheels/pip-26.1.2-py3-none-any.whl {{ item.value.certifi_python }} -m pip install \
+    PYTHONPATH=/wheels/pip-26.3.1-py3-none-any.whl {{ item.value.certifi_python }} -m pip install \
       --no-index --no-deps --no-cache-dir --break-system-packages --upgrade \
-      /wheels/certifi-2026.10.19-py3-none-any.whl
-# The certifi release removed G3 only; explicitly distrust C1 and C3 as well.
+      /wheels/certifi-2026.11.20-py3-none-any.whl
+# Verify distrusted emSign roots remain absent from the certifi CA bundle.
 RUN {{ item.value.certifi_python }} - <<'PY'
 import certifi
 import hashlib
@@ -100,3 +104,6 @@ PY
 {% endif %}
 LABEL io.pi-playbook.security-revision="{{ security_runtime_revision }}"
 LABEL io.pi-playbook.recipe-sha256="${SECURITY_RUNTIME_RECIPE}"
+{% if item.value.runtime_user is defined %}
+USER {{ item.value.runtime_user }}
+{% endif %}
