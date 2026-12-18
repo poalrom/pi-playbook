@@ -899,7 +899,7 @@ managed local compose file and retain the Node/CA pin when refreshing app code.
 
 ### TLS runtime maintenance
 
-The 2026-12-17 revision uses Node 22.24.0 / 24.24.0 / 26.15.0, Go 1.27.5, and
+The 2026-12-17 revision uses Node 22.24.0 / 24.24.0 / 26.15.1, Go 1.27.5, and
 certifi 2026.11.20, and ensures emSign C1, C3 and G3 stay distrusted in system,
 Python and bundled Java stores. Other emSign roots are not removed. Sharepaste
 and Snuglog derive a managed `Dockerfile.security` from their current app
